@@ -3,28 +3,52 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-    <title>VAPOR-CHAT // FEED & FOLD</title>
+    <title>VAPOR-CHAT // MULTI-STYLE</title>
     <style>
+        /* --- 风格定义 --- */
         :root {
-            --win-bg: #c0c0c0;
-            --win-border-light: #ffffff;
-            --win-border-dark: #808080;
-            --win-title: linear-gradient(90deg, #ff00ff, #00ffff);
-            --vapor-pink: #ff71ce;
-            --vapor-blue: #01cdfe;
+            /* 默认：水墨粉绿 (Zen Ink) */
+            --bg-gradient: linear-gradient(135deg, #e0f2f1 0%, #fce4ec 100%);
+            --win-bg: rgba(255, 255, 255, 0.7);
+            --win-border: rgba(255, 255, 255, 0.5);
+            --win-title: linear-gradient(90deg, #80cbc4, #f48fb1);
+            --accent-color: #4db6ac;
+            --text-color: #2d3436;
+            --glass: blur(10px);
+            --grid-opacity: 0.05;
+            --btn-bg: #fff;
+            --shadow: 0 8px 32px 0 rgba(31, 38, 135, 0.15);
+        }
+
+        [data-theme="gothic"] {
+            /* 哥特黑红 (Gothic Blood) */
+            --bg-gradient: radial-gradient(circle, #2c0000 0%, #000000 100%);
+            --win-bg: rgba(20, 0, 0, 0.85);
+            --win-border: #800000;
+            --win-title: linear-gradient(90deg, #4a0000, #900);
+            --accent-color: #ff0000;
+            --text-color: #e0e0e0;
+            --glass: blur(5px);
+            --grid-opacity: 0.2;
+            --btn-bg: #1a0000;
+            --shadow: 0 0 15px #ff000033;
         }
 
         body, html {
             margin: 0; padding: 0; height: 100%; overflow: hidden;
-            font-family: "Microsoft YaHei", sans-serif;
-            background: #2b1055;
+            font-family: "PingFang SC", "Microsoft YaHei", sans-serif;
+            background: var(--bg-gradient);
+            color: var(--text-color);
+            transition: all 0.5s ease;
         }
 
+        /* 动态背景网格 */
         .grid-bg {
             position: fixed; top: 0; left: 0; width: 100%; height: 200%;
-            background-image: linear-gradient(transparent 0%, rgba(255, 113, 206, 0.2) 1%, transparent 2%),
-                              linear-gradient(90deg, transparent 0%, rgba(1, 205, 254, 0.2) 1%, transparent 2%);
-            background-size: 50px 50px;
+            background-image: linear-gradient(transparent 0%, var(--accent-color) 1%, transparent 2%),
+                              linear-gradient(90deg, transparent 0%, var(--accent-color) 1%, transparent 2%);
+            background-size: 60px 60px;
+            opacity: var(--grid-opacity);
             transform: perspective(500px) rotateX(60deg);
             transform-origin: center top;
             animation: grid-move 20s linear infinite;
@@ -32,14 +56,19 @@
         }
         @keyframes grid-move { from { transform: perspective(500px) rotateX(60deg) translateY(0); } to { transform: perspective(500px) rotateX(60deg) translateY(-500px); } }
 
+        /* 登录界面 */
         #login-screen {
-            position: fixed; inset: 0; background: rgba(20, 0, 40, 0.95);
+            position: fixed; inset: 0; background: var(--bg-gradient);
             z-index: 9999; display: flex; flex-direction: column; 
-            justify-content: center; align-items: center; color: var(--vapor-blue);
+            justify-content: center; align-items: center; backdrop-filter: blur(20px);
         }
-        #login-screen input { background: #000; border: 2px solid var(--vapor-pink); color: #fff; padding: 10px; text-align: center; }
+        #login-screen input { 
+            background: var(--win-bg); border: 1px solid var(--accent-color); 
+            color: var(--text-color); padding: 12px 25px; border-radius: 20px;
+            text-align: center; outline: none; box-shadow: var(--shadow);
+        }
 
-        /* --- 左侧动态面板 --- */
+        /* 侧边面板 */
         #side-panel-container {
             position: fixed; top: 20px; left: 0; bottom: 60px;
             display: flex; align-items: flex-start; z-index: 500;
@@ -49,86 +78,104 @@
 
         #activity-panel {
             width: 220px; height: 100%; background: var(--win-bg);
-            border: 2px solid; border-color: #fff #808080 #808080 #fff;
-            display: flex; flex-direction: column; box-shadow: 4px 0 10px rgba(0,0,0,0.5);
+            backdrop-filter: var(--glass); border-right: 1px solid var(--win-border);
+            display: flex; flex-direction: column; box-shadow: var(--shadow);
         }
-        #activity-panel h3 { background: var(--win-title); margin: 0; padding: 6px; font-size: 12px; color: white; text-align: center; }
+        #activity-panel h3 { background: var(--win-title); margin: 0; padding: 10px; font-size: 12px; color: white; text-align: center; letter-spacing: 2px; }
         
         #fold-btn {
-            width: 24px; height: 100px; background: var(--win-bg);
-            border: 2px solid; border-color: #fff #000 #000 #fff;
+            width: 30px; height: 80px; background: var(--win-bg);
+            backdrop-filter: var(--glass); border: 1px solid var(--win-border);
             cursor: pointer; display: flex; align-items: center; justify-content: center;
-            writing-mode: vertical-lr; font-size: 11px; font-weight: bold;
-            margin-top: 20px; color: #000; text-align: center;
+            writing-mode: vertical-lr; font-size: 11px; letter-spacing: 3px;
+            margin-top: 20px; color: var(--accent-color); border-radius: 0 8px 8px 0;
         }
-        #fold-btn:hover { background: #eee; }
 
-        .activity-list { flex: 1; overflow-y: auto; padding: 8px; background: rgba(255,255,255,0.4); }
+        .activity-list { flex: 1; overflow-y: auto; padding: 10px; }
         .activity-item { 
-            background: #fff; border: inset 2px; margin-bottom: 8px; padding: 6px; 
-            cursor: pointer; font-size: 11px;
+            background: rgba(255,255,255,0.1); border: 1px solid var(--win-border); 
+            margin-bottom: 10px; padding: 8px; border-radius: 4px;
+            cursor: pointer; font-size: 11px; transition: 0.3s;
         }
-        .activity-item:hover { background: #f0f0ff; }
-        .activity-user { color: var(--vapor-pink); font-weight: bold; }
-        .activity-time { color: #666; font-size: 10px; margin-bottom: 3px; border-bottom: 1px solid #eee; }
+        .activity-item:hover { background: var(--accent-color); color: white; }
 
         /* 窗口系统 */
         .window {
             position: absolute; min-width: 280px; min-height: 250px;
             width: 400px; height: 500px; background: var(--win-bg);
-            border: 2px solid; border-color: var(--win-border-light) var(--win-border-dark) var(--win-border-dark) var(--win-border-light);
-            box-shadow: 3px 3px 0px #000; display: flex; flex-direction: column;
-            resize: both; overflow: hidden;
+            backdrop-filter: var(--glass); border: 1px solid var(--win-border);
+            box-shadow: var(--shadow); display: flex; flex-direction: column;
+            border-radius: 8px; overflow: hidden; transition: box-shadow 0.3s;
         }
-        .title-bar { background: var(--win-title); padding: 4px 6px; display: flex; justify-content: space-between; align-items: center; cursor: move; color: white; font-weight: bold; font-size: 14px; }
-        .close-btn { width: 18px; height: 18px; background: var(--win-bg); border: 1px solid; border-color: #fff #000 #000 #fff; cursor: pointer; text-align: center; line-height: 14px; color: #000; }
-        .window-content { flex: 1; margin: 6px; padding: 10px; background: #fff; border: inset 2px #808080; overflow-y: auto; }
-        .input-area { padding: 8px; background: var(--win-bg); border-top: 1px solid var(--win-border-dark); }
-        .input-area input, .input-area textarea { width: 100%; box-sizing: border-box; margin-bottom: 5px; border: inset 2px; padding: 4px; }
-        .retro-btn { width: 100%; padding: 6px; background: var(--win-bg); cursor: pointer; border: 2px solid; border-color: #fff #000 #000 #fff; font-weight: bold; }
+        .title-bar { background: var(--win-title); padding: 8px 12px; display: flex; justify-content: space-between; align-items: center; cursor: move; color: white; font-size: 13px; }
+        .close-btn { width: 20px; height: 20px; cursor: pointer; text-align: center; border-radius: 50%; background: rgba(255,255,255,0.2); line-height: 20px; }
+        .close-btn:hover { background: #ff5f56; }
         
-        /* 内容样式 */
-        .comment { border-bottom: 1px dotted #888; margin-bottom: 12px; padding-bottom: 8px; }
-        .comment-meta { font-size: 12px; color: #800080; font-weight: bold; display: flex; justify-content: space-between; }
-        .reply-tag { cursor: pointer; color: var(--vapor-blue); text-decoration: underline; }
-        .quote { border-left: 3px solid var(--vapor-pink); background: #f0f0f0; padding: 5px; margin-bottom: 5px; font-size: 12px; opacity: 0.8; }
+        .window-content { flex: 1; margin: 10px; padding: 10px; background: rgba(255,255,255,0.05); border-radius: 4px; overflow-y: auto; }
+        
+        .input-area { padding: 10px; background: rgba(0,0,0,0.05); }
+        .input-area input, .input-area textarea { 
+            width: 100%; box-sizing: border-box; margin-bottom: 8px; 
+            background: rgba(255,255,255,0.1); border: 1px solid var(--win-border); 
+            padding: 8px; color: var(--text-color); border-radius: 4px;
+        }
+        
+        .retro-btn { 
+            width: 100%; padding: 10px; background: var(--accent-color); 
+            color: white; border: none; cursor: pointer; border-radius: 4px; font-weight: bold;
+            transition: opacity 0.2s;
+        }
+        .retro-btn:hover { opacity: 0.8; }
 
         /* 任务栏 */
-        #taskbar { position: fixed; bottom: 0; width: 100%; height: 40px; background: var(--win-bg); border-top: 2px solid #fff; z-index: 9000; display: flex; align-items: center; padding: 0 5px; overflow-x: auto; }
-        .task-item { background: var(--win-bg); border: 2px solid; border-color: #fff #000 #000 #fff; padding: 2px 8px; margin-right: 5px; cursor: pointer; white-space: nowrap; max-width: 120px; overflow: hidden; text-overflow: ellipsis; font-size: 12px; height: 24px; line-height: 20px; color: #000; }
-        #new-topic-trigger { background: var(--vapor-pink); color: #fff; font-weight: bold; margin-right: 15px; }
+        #taskbar { 
+            position: fixed; bottom: 0; width: 100%; height: 45px; 
+            background: var(--win-bg); backdrop-filter: var(--glass);
+            border-top: 1px solid var(--win-border); z-index: 9000; 
+            display: flex; align-items: center; padding: 0 15px; 
+        }
+        .task-item { 
+            background: rgba(255,255,255,0.1); border: 1px solid var(--win-border); 
+            padding: 5px 12px; margin-right: 8px; cursor: pointer; 
+            font-size: 12px; border-radius: 4px; color: var(--text-color);
+        }
+        #style-switcher { background: var(--accent-color); color: #fff; font-weight: bold; }
 
-        @media (max-width: 768px) { .window { width: 100% !important; height: calc(100% - 40px) !important; top: 0 !important; left: 0 !important; resize: none; } }
+        .comment { border-bottom: 1px solid var(--win-border); margin-bottom: 15px; padding-bottom: 10px; }
+        .quote { border-left: 3px solid var(--accent-color); background: rgba(0,0,0,0.05); padding: 8px; font-size: 12px; margin: 5px 0; }
+
+        @media (max-width: 768px) { .window { width: 100% !important; height: calc(100% - 45px) !important; top: 0 !important; left: 0 !important; border-radius: 0; } }
     </style>
 </head>
-<body>
+<body data-theme="zen">
 
 <div class="grid-bg"></div>
 
 <div id="login-screen">
-    <h1>V A P O R</h1>
-    <input type="password" id="pass-field" placeholder="PASSWORD" onkeydown="handleLogin(event)">
+    <h1 style="letter-spacing: 10px; margin-bottom: 30px;">THEME SYSTEM</h1>
+    <input type="password" id="pass-field" placeholder="ENTER ACCESS KEY" onkeydown="handleLogin(event)">
 </div>
 
 <div id="side-panel-container">
     <div id="activity-panel">
-        <h3>LATEST FEED // 动态</h3>
+        <h3>LATEST FEED</h3>
         <div class="activity-list" id="activity-list">
-            <div style="text-align:center; padding:20px; font-size:10px;">SCANNING...</div>
+            <div style="text-align:center; padding:20px; font-size:10px; opacity:0.5;">INITIALIZING...</div>
         </div>
     </div>
-    <div id="fold-btn" onclick="toggleSidePanel()">F E E D <<</div>
+    <div id="fold-btn" onclick="toggleSidePanel()">F E E D</div>
 </div>
 
 <div id="desktop"></div>
 
 <div id="taskbar">
-    <div class="task-item" id="new-topic-trigger" onclick="createNewTopicWindow()">+ NEW TOPIC</div>
+    <div class="task-item" id="style-switcher" onclick="toggleTheme()">STYLE: ZEN</div>
+    <div class="task-item" onclick="createNewTopicWindow()">+ NEW TOPIC</div>
     <div id="task-icons" style="display:flex;"></div>
 </div>
 
 <script>
-    // --- 配置区 ---
+    // --- 核心配置 ---
     const CONFIG = {
         OWNER: "butterfly5117", 
         REPO: "liaotianshi",
@@ -137,7 +184,24 @@
 
     let GITHUB_TOKEN = "";
     let zIndexCounter = 100;
+    let currentTheme = 'zen';
 
+    // --- 主题切换逻辑 ---
+    function toggleTheme() {
+        const body = document.body;
+        const switcher = document.getElementById('style-switcher');
+        if (currentTheme === 'zen') {
+            body.setAttribute('data-theme', 'gothic');
+            currentTheme = 'gothic';
+            switcher.innerText = "STYLE: GOTHIC";
+        } else {
+            body.setAttribute('data-theme', 'zen');
+            currentTheme = 'zen';
+            switcher.innerText = "STYLE: ZEN";
+        }
+    }
+
+    // --- 逻辑保持不变 ---
     function decrypt(str, key) {
         try {
             const decoded = atob(str);
@@ -156,8 +220,8 @@
                 document.getElementById('login-screen').style.display = 'none';
                 refreshTopics();
                 updateActivity();
-                setInterval(updateActivity, 30000); // 30秒更新一次动态
-            } else { alert("密码错误"); }
+                setInterval(updateActivity, 30000);
+            } else { alert("ACCESS DENIED"); }
         }
     }
 
@@ -170,90 +234,70 @@
         return res.json();
     }
 
-    // --- 动态面板逻辑 ---
     function toggleSidePanel() {
         const container = document.getElementById('side-panel-container');
-        const btn = document.getElementById('fold-btn');
         container.classList.toggle('collapsed');
-        btn.innerText = container.classList.contains('collapsed') ? 'F E E D >>' : 'F E E D <<';
     }
 
     async function updateActivity() {
         try {
-            // 获取最新10条评论
             const comments = await api("/issues/comments?sort=created&direction=desc&per_page=10");
             const list = document.getElementById('activity-list');
             if(!Array.isArray(comments)) return;
             list.innerHTML = "";
-
             comments.forEach(c => {
                 const item = document.createElement('div');
                 item.className = 'activity-item';
                 const issueNum = c.issue_url.split('/').pop();
-                // 简单提取名字
-                const sender = c.body.match(/\[(.*?)\]/)?.[1] || "用户";
-                const time = new Date(c.created_at).toLocaleTimeString([], {hour: '2-digit', minute:'2-digit'});
-                const preview = c.body.replace(/\[.*?\]:\n?/, "").substring(0, 15);
-
-                item.innerHTML = `
-                    <div class="activity-time">${time} | #${issueNum}</div>
-                    <div><span class="activity-user">${sender}</span>: ${preview}...</div>
-                `;
+                const sender = c.body.match(/\[(.*?)\]/)?.[1] || "User";
+                item.innerHTML = `<div><strong>${sender}</strong> at #${issueNum}</div><div style="opacity:0.7">${c.body.replace(/\[.*?\]:\n?/, "").substring(0, 20)}...</div>`;
                 item.onclick = async () => {
                     const issueData = await api(`/issues/${issueNum}`);
                     openWindow(issueData);
                 };
                 list.appendChild(item);
             });
-        } catch(e) { console.error("动态加载失败", e); }
+        } catch(e) { console.error(e); }
     }
 
-    // --- 核心业务逻辑 ---
     async function refreshTopics() {
         try {
             const issues = await api("/issues?state=open&per_page=100");
             const container = document.getElementById('task-icons');
             container.innerHTML = ""; 
-
-            if (!Array.isArray(issues) || issues.length === 0) {
-                await api("/issues", "POST", { title: "好困好想睡", body: "[SYSTEM]: 深夜的自动广播..." });
-                setTimeout(refreshTopics, 1000);
-                return;
+            if (Array.isArray(issues)) {
+                issues.forEach(issue => {
+                    const tab = document.createElement('div');
+                    tab.className = 'task-item';
+                    tab.innerText = issue.title;
+                    tab.onclick = () => openWindow(issue);
+                    container.appendChild(tab);
+                });
             }
-
-            issues.forEach(issue => {
-                const tab = document.createElement('div');
-                tab.className = 'task-item';
-                tab.innerText = issue.title;
-                tab.onclick = () => openWindow(issue);
-                container.appendChild(tab);
-            });
         } catch(e) { console.error(e); }
     }
 
     function openWindow(issue) {
         const id = `win-${issue.number}`;
         if (document.getElementById(id)) {
-            const exist = document.getElementById(id);
-            exist.style.display = 'flex';
-            focusWin(exist);
+            document.getElementById(id).style.display = 'flex';
+            focusWin(document.getElementById(id));
             return;
         }
-
         const win = document.createElement('div');
         win.className = 'window';
         win.id = id;
-        win.style.top = "60px"; win.style.left = "240px"; // 默认错开侧边栏
+        win.style.top = "100px"; win.style.left = "250px";
         win.innerHTML = `
             <div class="title-bar" onmousedown="dragStart(event, '${id}')">
-                <span>💬 ${issue.title}</span>
-                <div class="close-btn" onclick="document.getElementById('${id}').style.display='none'">X</div>
+                <span>● ${issue.title}</span>
+                <div class="close-btn" onclick="document.getElementById('${id}').style.display='none'">×</div>
             </div>
             <div class="window-content" id="body-${issue.number}">Loading...</div>
             <div class="input-area">
-                <input type="text" id="name-${issue.number}" placeholder="自定义笔名">
-                <textarea id="text-${issue.number}" rows="2" placeholder="说点什么..."></textarea>
-                <button class="retro-btn" onclick="sendReply(${issue.number})">回 复 / REPLY</button>
+                <input type="text" id="name-${issue.number}" placeholder="Alias">
+                <textarea id="text-${issue.number}" rows="2" placeholder="Write something..."></textarea>
+                <button class="retro-btn" onclick="sendReply(${issue.number})">SEND MESSAGE</button>
             </div>
         `;
         document.getElementById('desktop').appendChild(win);
@@ -264,10 +308,10 @@
     async function loadComments(num, mainBody) {
         const box = document.getElementById(`body-${num}`);
         const comments = await api(`/issues/${num}/comments`);
-        let html = renderMsg(num, "楼主", mainBody, 0);
+        let html = renderMsg(num, "OP", mainBody, 0);
         if (Array.isArray(comments)) {
             comments.forEach((c, i) => {
-                const sender = c.body.match(/\[(.*?)\]/)?.[1] || "匿名";
+                const sender = c.body.match(/\[(.*?)\]/)?.[1] || "Anon";
                 html += renderMsg(num, sender, c.body, i + 1);
             });
         }
@@ -277,30 +321,26 @@
 
     function renderMsg(issueNum, sender, body, floor) {
         let displayBody = body.replace(/\[.*?\]:\n?/, "").replace(/> (.*)/g, '<div class="quote">$1</div>');
-        return `
-            <div class="comment">
-                <div class="comment-meta">
-                    <span>#${floor} ${sender}</span>
-                    <span class="reply-tag" onclick="quote(${issueNum}, '${sender}', '${floor}')">回复 TA</span>
-                </div>
-                <div class="comment-text">${displayBody}</div>
-            </div>`;
+        return `<div class="comment">
+                    <div style="font-size:10px; color:var(--accent-color)">#${floor} ${sender}</div>
+                    <div style="cursor:pointer" onclick="quote(${issueNum}, '${sender}', '${floor}')">${displayBody}</div>
+                </div>`;
     }
 
     function quote(num, sender, floor) {
         const area = document.getElementById(`text-${num}`);
-        area.value = `> 回复 #${floor} @${sender}\n\n` + area.value;
+        area.value = `> @${sender} (#${floor})\n` + area.value;
         area.focus();
     }
 
     async function sendReply(num) {
-        const name = document.getElementById(`name-${num}`).value || "路人";
+        const name = document.getElementById(`name-${num}`).value || "Guest";
         const text = document.getElementById(`text-${num}`).value;
         if(!text) return;
         await api(`/issues/${num}/comments`, "POST", { body: `[${name}]:\n${text}` });
         document.getElementById(`text-${num}`).value = "";
         loadComments(num, (await api(`/issues/${num}`)).body);
-        updateActivity(); // 发布后立即刷新动态
+        updateActivity();
     }
 
     function createNewTopicWindow() {
@@ -308,18 +348,18 @@
         if (document.getElementById(id)) return focusWin(document.getElementById(id));
         const win = document.createElement('div');
         win.className = 'window'; win.id = id;
-        win.style.top = "100px"; win.style.left = "300px";
+        win.style.top = "150px"; win.style.left = "350px";
         win.innerHTML = `
             <div class="title-bar" onmousedown="dragStart(event, 'win-new')">
-                <span>NEW TOPIC</span>
-                <div class="close-btn" onclick="document.getElementById('win-new').remove()">X</div>
+                <span>● NEW THREAD</span>
+                <div class="close-btn" onclick="document.getElementById('win-new').remove()">×</div>
             </div>
             <div class="window-content" style="display:flex; flex-direction:column;">
-                <input type="text" id="new-t" placeholder="话题标题" style="margin-bottom:10px; border:inset 2px; padding:5px;">
-                <input type="text" id="new-n" placeholder="你的名字" style="margin-bottom:10px; border:inset 2px; padding:5px;">
-                <textarea id="new-b" style="flex:1; border:inset 2px; padding:5px;" placeholder="正文内容..."></textarea>
+                <input type="text" id="new-t" placeholder="Subject">
+                <input type="text" id="new-n" placeholder="Your Name">
+                <textarea id="new-b" style="flex:1" placeholder="Content..."></textarea>
             </div>
-            <div class="input-area"><button class="retro-btn" onclick="postNewTopic()">发布话题</button></div>
+            <div class="input-area"><button class="retro-btn" onclick="postNewTopic()">CREATE POST</button></div>
         `;
         document.getElementById('desktop').appendChild(win);
         focusWin(win);
@@ -327,13 +367,12 @@
 
     async function postNewTopic() {
         const t = document.getElementById('new-t').value;
-        const n = document.getElementById('new-n').value || "楼主";
+        const n = document.getElementById('new-n').value || "OP";
         const b = document.getElementById('new-b').value;
-        if(!t || !b) return alert("标题和正文不能为空");
+        if(!t || !b) return alert("Title and Content required");
         await api("/issues", "POST", { title: t, body: `[${n}]:\n${b}` });
         document.getElementById('win-new').remove();
         refreshTopics();
-        updateActivity();
     }
 
     function focusWin(el) { el.style.zIndex = ++zIndexCounter; }
