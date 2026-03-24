@@ -1,0 +1,355 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>VAPOR-CHAT // 蒸汽波聊天室</title>
+    <style>
+        /* ================= 样式定义 ================= */
+        :root {
+            --win-bg: #c0c0c0;
+            --win-border-light: #ffffff;
+            --win-border-dark: #808080;
+            --win-title: linear-gradient(90deg, #ff00ff, #00ffff); /* 蒸汽波渐变 */
+            --vapor-pink: #ff71ce;
+            --vapor-blue: #01cdfe;
+            --vapor-purple: #b967ff;
+        }
+
+        body, html {
+            margin: 0; padding: 0; height: 100%; overflow: hidden;
+            font-family: "Microsoft YaHei", -apple-system, sans-serif;
+            background: #2b1055;
+            color: #000;
+        }
+
+        /* 动态背景：动态霓虹网格 */
+        .grid-bg {
+            position: fixed; top: 0; left: 0; width: 100%; height: 200%;
+            background-image: 
+                linear-gradient(transparent 0%, rgba(255, 113, 206, 0.3) 1%, transparent 2%),
+                linear-gradient(90deg, transparent 0%, rgba(1, 205, 254, 0.3) 1%, transparent 2%);
+            background-size: 50px 50px;
+            transform: perspective(500px) rotateX(60deg);
+            transform-origin: center top;
+            animation: grid-move 20s linear infinite;
+            z-index: -1;
+        }
+
+        @keyframes grid-move {
+            from { transform: perspective(500px) rotateX(60deg) translateY(0); }
+            to { transform: perspective(500px) rotateX(60deg) translateY(-500px); }
+        }
+
+        /* 登录遮罩 */
+        #login-screen {
+            position: fixed; inset: 0; background: rgba(20, 0, 40, 0.95);
+            z-index: 9999; display: flex; flex-direction: column; 
+            justify-content: center; align-items: center; color: var(--vapor-blue);
+        }
+        #login-screen h1 { font-style: italic; text-shadow: 3px 3px var(--vapor-pink); font-size: 3rem; margin-bottom: 10px; }
+        #login-screen input {
+            background: #000; border: 2px solid var(--vapor-pink); color: #fff;
+            padding: 10px 20px; font-size: 1.2rem; text-align: center; outline: none;
+            box-shadow: 0 0 15px var(--vapor-pink);
+        }
+
+        /* 弹窗核心逻辑 */
+        .window {
+            position: absolute; min-width: 280px; min-height: 250px;
+            width: 400px; height: 500px; /* 默认大小 */
+            background: var(--win-bg);
+            border: 2px solid;
+            border-color: var(--win-border-light) var(--win-border-dark) var(--win-border-dark) var(--win-border-light);
+            box-shadow: 3px 3px 0px #000;
+            display: flex; flex-direction: column;
+            
+            /* 关键：允许整体缩放 */
+            resize: both; 
+            overflow: hidden; 
+        }
+
+        .title-bar {
+            background: var(--win-title); padding: 4px 6px; display: flex;
+            justify-content: space-between; align-items: center; cursor: move;
+            color: white; font-weight: bold; font-size: 14px; text-shadow: 1px 1px #000;
+        }
+
+        .close-btn {
+            width: 18px; height: 18px; background: var(--win-bg); border: 1px solid;
+            border-color: #fff #000 #000 #fff; cursor: pointer; text-align: center;
+            line-height: 14px; color: #000; font-weight: bold; font-size: 12px;
+        }
+
+        /* 正文区域：随动缩放 */
+        .window-content {
+            flex: 1; /* 占据所有剩余垂直空间 */
+            margin: 6px; padding: 10px; background: #fff;
+            border: inset 2px #808080; overflow-y: auto;
+            image-rendering: pixelated; /* 增加一点像素感 */
+        }
+
+        .input-area {
+            flex-shrink: 0; padding: 8px; background: var(--win-bg);
+            border-top: 1px solid var(--win-border-dark);
+        }
+        .input-area input, .input-area textarea {
+            width: 100%; box-sizing: border-box; margin-bottom: 5px;
+            border: inset 2px; font-family: inherit; font-size: 14px; padding: 4px;
+        }
+
+        .retro-btn {
+            width: 100%; padding: 6px; background: var(--win-bg); cursor: pointer;
+            border: 2px solid; border-color: #fff #000 #000 #fff; font-weight: bold;
+        }
+        .retro-btn:active { border-color: #000 #fff #fff #000; }
+
+        /* 内容样式 */
+        .comment { border-bottom: 1px dotted #888; margin-bottom: 12px; padding-bottom: 8px; }
+        .comment-meta { font-size: 12px; color: #800080; font-weight: bold; margin-bottom: 4px; }
+        .comment-text { font-size: 15px; line-height: 1.6; color: #111; word-break: break-all; }
+        .quote { border-left: 3px solid var(--vapor-pink); background: #f0f0f0; padding: 5px; margin-bottom: 5px; font-size: 13px; font-style: italic; }
+
+        /* 底部任务栏 */
+        #taskbar {
+            position: fixed; bottom: 0; width: 100%; height: 35px;
+            background: var(--win-bg); border-top: 2px solid #fff;
+            z-index: 9000; display: flex; align-items: center; padding: 0 5px;
+        }
+        .start-btn {
+            background: var(--win-bg); border: 2px solid; border-color: #fff #000 #000 #fff;
+            font-weight: bold; padding: 2px 10px; margin-right: 10px; cursor: pointer;
+        }
+
+        /* 手机端强制全屏 */
+        @media (max-width: 768px) {
+            .window { width: 100% !important; height: calc(100% - 35px) !important; top: 0 !important; left: 0 !important; resize: none; }
+        }
+    </style>
+</head>
+<body>
+
+<div class="grid-bg"></div>
+
+<div id="login-screen">
+    <h1>A E S T H E T I C</h1>
+    <p>PASSWORD REQUIRED</p>
+    <input type="password" id="pass-field" placeholder="????" onkeydown="handleLogin(event)">
+</div>
+
+<div id="desktop"></div>
+
+<div id="taskbar">
+    <div class="start-btn" onclick="createNewTopicWindow()">New Topic</div>
+    <div id="task-icons" style="display:flex;"></div>
+</div>
+
+<script>
+    /* ================= 核心逻辑 ================= */
+    
+    // --- 配置区 ---
+    const CONFIG = {
+        OWNER: "butterfly5117", 
+        REPO: "liaotianshi",
+        // 请按上条回复的教程生成的加密字符串填入此处
+        ENCRYPTED_TOKEN: "VlpDa3JxZER+a3YBaFByWn13cFpkZFpjA0JhUGZ1BGZLaAIEUgFCcQ==" 
+    };
+
+    let GITHUB_TOKEN = "";
+    let zIndexCounter = 100;
+
+    // XOR 解密
+    function decrypt(str, key) {
+        try {
+            const decoded = atob(str);
+            let result = '';
+            for (let i = 0; i < decoded.length; i++) {
+                result += String.fromCharCode(decoded.charCodeAt(i) ^ key.charCodeAt(i % key.length));
+            }
+            return result;
+        } catch(e) { return ""; }
+    }
+
+    function handleLogin(e) {
+        if (e.key === 'Enter') {
+            const pwd = e.target.value;
+            GITHUB_TOKEN = decrypt(CONFIG.ENCRYPTED_TOKEN, pwd);
+            if (GITHUB_TOKEN.startsWith("ghp_")) {
+                document.getElementById('login-screen').style.display = 'none';
+                refreshTopics();
+            } else {
+                alert("ACCESS DENIED: 密码错误或加密数据无效");
+            }
+        }
+    }
+
+    async function apiFetch(path, method = 'GET', body = null) {
+        const res = await fetch(`https://api.github.com/repos/${CONFIG.OWNER}/${CONFIG.REPO}${path}`, {
+            method,
+            headers: {
+                "Authorization": `token ${GITHUB_TOKEN}`,
+                "Accept": "application/vnd.github.v3+json"
+            },
+            body: body ? JSON.stringify(body) : null
+        });
+        if (!res.ok) throw new Error("API Error");
+        return res.json();
+    }
+
+    async function refreshTopics() {
+        const issues = await apiFetch("/issues?state=open");
+        const container = document.getElementById('task-icons');
+        container.innerHTML = "";
+
+        if (issues.length === 0) {
+            // 自动初始化默认话题
+            await apiFetch("/issues", "POST", { title: "好困好想睡", body: "**[SYSTEM]**\n深夜的自动广播..." });
+            refreshTopics();
+            return;
+        }
+
+        issues.forEach(issue => {
+            const tab = document.createElement('div');
+            tab.className = 'start-btn';
+            tab.style.fontWeight = 'normal';
+            tab.innerText = issue.title;
+            tab.onclick = () => openWindow(issue);
+            container.appendChild(tab);
+        });
+        
+        // 自动打开第一个
+        openWindow(issues[0]);
+    }
+
+    function openWindow(issue) {
+        const id = `win-${issue.number}`;
+        if (document.getElementById(id)) {
+            const exist = document.getElementById(id);
+            exist.style.display = 'flex';
+            focusWin(exist);
+            return;
+        }
+
+        const win = document.createElement('div');
+        win.className = 'window';
+        win.id = id;
+        win.style.top = (50 + (issue.number % 5) * 20) + "px";
+        win.style.left = (50 + (issue.number % 5) * 20) + "px";
+        
+        win.innerHTML = `
+            <div class="title-bar" onmousedown="dragStart(event, '${id}')">
+                <span>[ID: ${issue.number}] ${issue.title}</span>
+                <div class="close-btn" onclick="this.parentElement.parentElement.style.display='none'">X</div>
+            </div>
+            <div class="window-content" id="body-${issue.number}">加载中...</div>
+            <div class="input-area">
+                <input type="text" id="name-${issue.number}" placeholder="自定义名">
+                <textarea id="text-${issue.number}" rows="2" placeholder="回复内容..."></textarea>
+                <button class="retro-btn" onclick="sendReply(${issue.number})">回 复 / REPLY</button>
+            </div>
+        `;
+        
+        win.onmousedown = () => focusWin(win);
+        document.getElementById('desktop').appendChild(win);
+        focusWin(win);
+        loadComments(issue.number, issue.body);
+    }
+
+    async function loadComments(num, originalBody) {
+        const box = document.getElementById(`body-${num}`);
+        try {
+            const comments = await apiFetch(`/issues/${num}/comments`);
+            let html = renderMsg("#0 楼主", originalBody);
+            comments.forEach((c, i) => {
+                html += renderMsg(`#${i+1} 楼`, c.body);
+            });
+            box.innerHTML = html;
+            box.scrollTop = box.scrollHeight;
+        } catch(e) { box.innerText = "加载失败"; }
+    }
+
+    function renderMsg(meta, body) {
+        const cleanBody = body.replace(/> (.*)/g, '<div class="quote">$1</div>')
+                             .replace(/\*\*(.*?)\*\*/g, '<b>$1</b>');
+        return `<div class="comment">
+            <div class="comment-meta">${meta}</div>
+            <div class="comment-text">${cleanBody}</div>
+        </div>`;
+    }
+
+    async function sendReply(num) {
+        const name = document.getElementById(`name-${num}`).value || "路人";
+        const text = document.getElementById(`text-${num}`).value;
+        if(!text) return;
+        
+        const finalBody = `**[${name}]**:\n${text}`;
+        await apiFetch(`/issues/${num}/comments`, "POST", { body: finalBody });
+        document.getElementById(`text-${num}`).value = "";
+        // 刷新单窗口内容
+        const issue = await apiFetch(`/issues/${num}`);
+        loadComments(num, issue.body);
+    }
+
+    function createNewTopicWindow() {
+        const id = "win-new";
+        if (document.getElementById(id)) return focusWin(document.getElementById(id));
+        
+        const win = document.createElement('div');
+        win.className = 'window';
+        win.id = id;
+        win.style.top = "100px"; win.style.left = "100px";
+        win.innerHTML = `
+            <div class="title-bar" onmousedown="dragStart(event, '${id}')">
+                <span>NEW TOPIC</span>
+                <div class="close-btn" onclick="this.parentElement.parentElement.remove()">X</div>
+            </div>
+            <div class="input-area" style="flex:1; display:flex; flex-direction:column;">
+                <input type="text" id="new-t" placeholder="话题标题 (如: 好困好想睡)">
+                <input type="text" id="new-n" placeholder="您的笔名">
+                <textarea id="new-b" style="flex:1" placeholder="正文内容..."></textarea>
+                <button class="retro-btn" onclick="postNewTopic()">发布到 GitHub</button>
+            </div>
+        `;
+        document.getElementById('desktop').appendChild(win);
+        focusWin(win);
+    }
+
+    async function postNewTopic() {
+        const t = document.getElementById('new-t').value;
+        const n = document.getElementById('new-n').value || "楼主";
+        const b = document.getElementById('new-b').value;
+        if(!t || !b) return alert("写点什么吧");
+        
+        await apiFetch("/issues", "POST", { title: t, body: `**[${n}]**:\n${b}` });
+        document.getElementById('win-new').remove();
+        refreshTopics();
+    }
+
+    // --- 窗口交互辅助 ---
+    function focusWin(el) { el.style.zIndex = ++zIndexCounter; }
+
+    let draggingWin = null;
+    let diffX = 0, diffY = 0;
+
+    function dragStart(e, id) {
+        if(window.innerWidth <= 768) return;
+        draggingWin = document.getElementById(id);
+        diffX = e.clientX - draggingWin.offsetLeft;
+        diffY = e.clientY - draggingWin.offsetTop;
+        document.addEventListener('mousemove', dragMove);
+        document.addEventListener('mouseup', dragEnd);
+    }
+    function dragMove(e) {
+        if(!draggingWin) return;
+        draggingWin.style.left = (e.clientX - diffX) + 'px';
+        draggingWin.style.top = (e.clientY - diffY) + 'px';
+    }
+    function dragEnd() {
+        draggingWin = null;
+        document.removeEventListener('mousemove', dragMove);
+        document.removeEventListener('mouseup', dragEnd);
+    }
+</script>
+
+</body>
+</html>
